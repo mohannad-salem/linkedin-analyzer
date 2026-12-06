@@ -10,6 +10,15 @@ When a milestone is finished, the design partner's "milestone close" session mov
 
 ## Rules in force
 
+- D-051: A draft job (and later an analysis) counts as failed if it isn't done 5 minutes after it was queued: this is checked whenever its status is read, django-q2 also stops it at 5 minutes, jobs never retry on their own, and a late result is thrown away. (current)
+- D-050: A reference record's cleaned profile is one JSON field with a fixed shape checked in code (the same shape the AI returns); role, line, stage and status are normal columns. (current)
+- D-049: Consent versions are loaded from `docs/consent/contributor-consent-v<N>.md` by `load_consent_versions` (whole file text plus a fingerprint), run locally and on every deploy; a version anyone agreed to can't change, and the admin shows versions read-only. (current)
+- D-048: The product's display name is one setting, `PRODUCT_NAME`, set to the placeholder "Profile Benchmark" until the real name is chosen. Fills in D-015's placeholder. (current)
+- D-047: Contributor intake, review (edit, approve, reject), withdrawal and counts all happen inside the Django admin, behind the authenticator step; no separate staff pages. (current)
+- D-046: Contributor PDFs are stored inside Postgres, so the web service and worker share them; deleted data stays in Render's database backups until they expire (up to 7 days), and consent version 1 says so. (current)
+- D-045: The email service is Resend. Replaces the open "Postmark or Resend" choice in D-033. (current)
+- D-044: There is one settings module, which reads environment variables with django-environ (including `DATABASE_URL`). (current)
+- D-043: `DJANGO_ENV` sets the mode: `development` (local `.env`), `test` (CI), `production` (set explicitly on Render), and anything missing or unknown also means strict production. (current)
 - D-042: The consent message says the tool is invite-only for now and may later open to the public or become a paid product, with cleaned profiles still used as reference examples; before that happens, Mohannad messages every active contributor and gives them at least 30 days to withdraw. (current)
 - D-041: The contact address in outreach and the consent message is an address on the neutral placeholder domain, never Mohannad's personal email; the repo only ever holds a placeholder for it. (current)
 - D-040: Version one success measure: 10 approved entry references for FAANG SWE within 2 months of milestone 1 shipping, and Mohannad's own score breakdown feels right to him in milestone 2. (current)
@@ -19,7 +28,7 @@ When a milestone is finished, the design partner's "milestone close" session mov
 - D-036: Rejecting a contributor's draft permanently deletes the PDF and the draft, and marks the contributor "not used" with the date. (current)
 - D-035: Milestone 1 is "reference bank intake" (the admin side, so outreach can start); milestone 2 is "score my own profile" (an admin-only scoring preview). The consent message text, with a version number, is written as part of milestone 1's docs. (current)
 - D-034: Role data (rubrics, weights, descriptions, lists, stage rules, thresholds) lives only in files in the repo; it is loaded into the database, the admin area shows it read-only, and it changes only through pull requests. (current)
-- D-033: Tools: Python 3.13, Django 5.2 LTS, uv, pytest with pytest-django (AI replaced by fakes in normal tests; real-AI drift tests run separately), ruff, mypy with django-stubs, Django templates with htmx and plain CSS, django-q2 on Postgres, pypdf, the anthropic SDK, a transactional email service (Postmark or Resend) with emails printed to the terminal in development, Postgres in Docker locally. (current)
+- D-033: Tools: Python 3.13, Django 5.2 LTS, uv, pytest with pytest-django (AI replaced by fakes in normal tests; real-AI drift tests run separately), ruff, mypy with django-stubs, Django templates with htmx and plain CSS, django-q2 on Postgres, pypdf, the anthropic SDK, a transactional email service (Resend, set by D-045) with emails printed to the terminal in development, Postgres in Docker locally. django-environ added by D-044. (current)
 - D-032: One mid-tier model (Claude Sonnet 5.5) does every AI step (reading, grading, tips, drafting reference records); model names are settings with the version pinned, revisited once drift tests give numbers. (current)
 - D-031: Users sign in with a 6-digit code sent by email (django-allauth); only allowed-list emails get a code; codes expire after 10 minutes and wrong tries are limited. The admin account also needs an authenticator-app second step, with recovery codes Mohannad keeps in his password manager. (current)
 - D-030: An analysis that fails or isn't finished after 5 minutes shows the user a clear error with a "try again" option, and doesn't count toward their monthly limit (D-014). (current)
@@ -37,7 +46,7 @@ When a milestone is finished, the design partner's "milestone close" session mov
 - D-018: Contributors can withdraw at any time: their record is deleted and the patterns are recalculated. The contributor-to-record link is kept privately, apart from the bank. The consent message says what is kept, what is removed, that the original PDF is deleted after approval, that both the original profile and the cleaned version are processed by an AI service, and that after withdrawal only their name, "withdrawn" and the date are kept so they are never contacted again. (current)
 - D-017: Reference records keep everything that shows quality (titles, firm, school, city, numbers in bullets, real wording, skills, certifications, years at each level) and remove what identifies the person (name, photo, contact details, profile URL, client names, internal product names, exact dates, anything Mohannad judges identifying). The AI drafts each record; Mohannad approves or fixes it before it enters the bank. The original PDF is deleted after approval, and reference text is never shown to users word for word. (current)
 - D-016: User referral invites are out of scope for version one; a later milestone may add them. (current)
-- D-015: Pages a stranger could reach (request access, sign-in) show a neutral placeholder name (to be chosen later), with no "LinkedIn" in the name, logo or web address, and ask search engines not to list them ("noindex"). (current)
+- D-015: Pages a stranger could reach (request access, sign-in) show a neutral placeholder name ("Profile Benchmark", set by D-048), with no "LinkedIn" in the name, logo or web address, and ask search engines not to list them ("noindex"). (current)
 - D-014: Two cost guards: a monthly spending limit set in the Anthropic console, and a per-user cap of about 10 analyses a month. Cost plans assume paid API usage; Max-plan credits are not counted until Mohannad has checked his billing. (current)
 - D-013: Access is invite-only through an allowed list of emails Mohannad manages, plus an unlisted "request access" link he shares only in outreach and with friends; requests wait in a list until he approves them, and approved emails join the allowed list. Expected size: Mohannad alone at launch, about 100 users after release. Replaces D-003. (current)
 - D-012: Canada is the main market; certification lists start Canadian-first (CPA Canada and its path, legacy CA/CMA/CGA) alongside ACCA, ACA, US CPA and technology certifications such as CISA; a certification in progress earns partial credit. (current)
@@ -66,6 +75,87 @@ Decision: what Mohannad chose
 Why: his reason, in a sentence or two
 Applies to: which parts of the app this rule covers
 ```
+
+## D-051: How the 5-minute limit is enforced (2026-12-06)
+Question: how a draft job that fails or runs too long ends in a clear, retryable error (criterion 20, D-030). Raised as an open question when milestone 1 was planned.
+Options considered: A) rely only on django-q2's own task timeout; B) a scheduled clean-up job that marks old jobs failed; C) check the age whenever the status is read, plus django-q2's timeout as a backstop.
+Decision: Mohannad left this to the design partner, who picked C:
+- Every job records `queued_at`. A job not done 5 minutes after `queued_at` counts as timed out.
+- Whenever a job's status is read (the review screen, the "working on it" check-back), code checks this and, if needed, marks the job failed with a plain "took longer than 5 minutes" error and a retry button. This also covers a worker that is down and never picked the job up.
+- On the worker, django-q2's task timeout is 5 minutes, so a stuck job is stopped. The Anthropic client has its own request timeout, shorter than that. django-q2's `retry` setting is longer than the timeout, so it never re-runs a job by itself.
+- Jobs make one attempt. Retrying is Mohannad's click, which queues a new job with a new `queued_at` (no paying twice for an automatic re-run).
+- A job saves its result only if its status is still "running". A job that finishes after being marked failed throws its result away.
+Why: works even when the worker is down, needs no extra scheduled job, and never runs AI calls nobody asked for.
+Applies to: DraftJob in milestone 1 and, the same way, analyses in milestone 2 (D-030).
+
+## D-050: How a reference record's cleaned fields are stored (2026-12-06)
+Question: whether the cleaned profile (headline, About, jobs, education, certifications, skills) is one JSON field or separate tables. Raised as an open question when milestone 1 was planned.
+Options considered: A) one JSON field with a fixed shape checked in code; B) separate tables (jobs, schools, certifications, skills); C) normal columns for single values, JSON for the lists.
+Decision: Mohannad left this to the design partner, who picked A:
+- `ReferenceRecord` keeps role, line, stage, status and approved_at as normal columns, because counts and filters use them.
+- The cleaned profile is one JSON field, `cleaned`. Its shape is written once in code (typed classes) and checked on every save. The AI's structured output for a draft uses the same shape.
+- The review screen doesn't show raw JSON: it shows each part as normal form fields, with add and remove for jobs, schools, certifications and skills.
+- Milestone 2's user profile fields are meant to use the same shape, so reference and user profiles compare like for like (to be confirmed then).
+Why: the AI returns this shape anyway, deleting a record is one row, and one shared shape for both sides of the comparison avoids a second translation. The cost is a custom review form instead of Django's ready-made inline tables.
+Applies to: ReferenceRecord, the AI draft step, the review screen and the identifying-detail check (criterion 19).
+
+## D-049: How consent versions get into the app (2026-12-06)
+Question: how consent message version 1 is stored in the app (criterion 15). Raised as an open question when milestone 1 was planned.
+Options considered: A) a management command that reads the files in `docs/consent/`; B) a database migration with the text copied in; C) typed into the admin by hand.
+Decision: Mohannad left this to the design partner, who picked A:
+- `uv run python manage.py load_consent_versions` (bank app) reads every `docs/consent/contributor-consent-v<N>.md`. The version number comes from the file name. It stores the whole file text unchanged and a fingerprint (SHA-256) of it.
+- Running it twice gives the same result. If a stored version's file text has changed: when nobody has agreed to it, the stored text is updated; when anyone has agreed to it, the command stops with an error naming the file and changes nothing (D-019). It never deletes a version.
+- It runs locally after `migrate`, and on every deploy before the new version starts, together with `load_role_data` (for example as Render's pre-deploy command).
+- The admin shows consent versions read-only: no add, edit or delete (criterion 15).
+Why: the docs file stays the single source of the text, like role data (D-034), and changes go through pull requests with history.
+Applies to: ConsentVersion, the bank app, the deploy setup and docs/consent/.
+
+## D-048: Product name setting (2026-12-06)
+Question: where the product's display name comes from, and the placeholder value. Raised when milestone 1 was planned.
+Options considered: Mohannad stated this as a rule.
+Decision: the display name is one Django setting, `PRODUCT_NAME`, in the settings module. Its value is "Profile Benchmark" until the real name is chosen (D-004). Every page a stranger can reach, and every email, uses the setting; the name is never typed anywhere else.
+Why: changing the name later is a one-line change.
+Applies to: the sign-in page, emails, the request-access page later, and D-015 (this is its placeholder name).
+
+## D-047: Review happens in the Django admin (2026-12-06)
+Question: whether review and approve/reject live in the Django admin or on separate staff pages. Raised when milestone 1 was planned.
+Options considered: Mohannad stated this as a rule.
+Decision: contributor intake, upload, the review screen (edit, approve, reject), withdrawal and counts all live inside the Django admin, behind the authenticator step (D-031). Custom review pages are fine as long as they are part of the admin site and protected the same way.
+Why: one protected place for everything that touches contributors' identities.
+Applies to: the bank app's screens.
+
+## D-046: Contributor PDFs are stored in Postgres (2026-12-06)
+Question: where uploaded contributor PDFs are kept, given the web service and the worker on Render don't share a disk. Raised when milestone 1 was planned.
+Options considered: Mohannad stated this as a rule.
+Decision: the PDF's bytes are stored in a column of `ContributorUpload` in Postgres, not on a disk or a file storage service. Deleting the row deletes the PDF. Pages that list uploads never load the bytes.
+Note on backups: Render keeps database backups for 3 days (Hobby workspace) or 7 days (Professional or higher), and a manual export for 7 days. So a deleted PDF, or a cleaned profile deleted after a withdrawal, stays in those backups until they expire. Consent version 1 gets one line saying so ("up to 7 days"); nobody has agreed to version 1 yet, so it can still change (D-019).
+Why: one place for the file that both services can reach, with no extra service to set up or secure.
+Applies to: ContributorUpload, deletion on approval, rejection and withdrawal, docs/consent/contributor-consent-v1.md, and Mohannad's setup (don't download database exports with real data, or delete them straight after).
+
+## D-045: Email service (2026-12-06)
+Question: Postmark or Resend (left open in D-033). Raised when milestone 1 was planned.
+Options considered: Postmark; Resend.
+Decision: Resend. Its key comes from the `RESEND_API_KEY` environment variable. Development still prints emails to the terminal.
+Why: Mohannad's choice.
+Applies to: sign-in emails, later warning emails, settings and Mohannad's setup.
+
+## D-044: One settings module, read with django-environ (2026-12-06)
+Question: how settings are organised and how environment variables are read. Raised when milestone 1 was planned.
+Options considered: one settings module; separate settings files per mode.
+Decision: one settings module. It reads environment variables (and the local `.env`) with django-environ, which also turns `DATABASE_URL` into Django's database settings. What differs between modes is decided inside it by `DJANGO_ENV` (D-043).
+Why: one file to read, and one small, common library for environment variables.
+Applies to: settings and the tool list (D-033).
+
+## D-043: How the app knows it's in production (2026-12-06)
+Question: how the app decides whether it's in production, so it can refuse to start with missing secrets (criterion 3). Raised when milestone 1 was planned.
+Options considered: Mohannad stated this as a rule.
+Decision: a `DJANGO_ENV` variable with three values:
+- `development`: set in the local `.env`. Debug on, emails printed to the terminal.
+- `test`: set by CI.
+- `production`: the strict mode. Debug off, and the app refuses to start if a required variable is missing, naming it without printing any value.
+If `DJANGO_ENV` is missing or has any other value, the app treats it as production. Even so, Render sets `DJANGO_ENV=production` explicitly on the web service and the worker (Mohannad, at the readback).
+Why: a typo or a forgotten variable can only make the app stricter, never looser.
+Applies to: settings, CI, the local `.env` and Render.
 
 ## D-042: Contributors are told the tool may go public or paid (2026-12-06)
 Question: what contributors are told about the tool's future, since it may not stay invite-only (D-007 lists a public launch as a possible future step). Raised by Mohannad after the readback.
@@ -136,6 +226,7 @@ Options considered: the design partner proposed a set; Mohannad accepted it as a
 Decision: Python 3.13; Django 5.2 LTS; uv with locked versions; pytest with pytest-django, with AI calls replaced by fakes in normal tests and the real-AI drift tests (D-009) run separately on demand; ruff for lint and format; mypy with django-stubs; Django templates plus htmx with plain CSS and no build step; django-q2 stored in Postgres (D-029); pypdf for PDF text, the same text used for quote checks; the official anthropic Python SDK; a transactional email service (Postmark or Resend; the pick is still open) with its key in an environment variable and emails printed to the terminal in development; Postgres in Docker for local work (if Docker isn't available, the worker says so in the PR).
 Why: a small, common, well-documented set that agents and Mohannad can both work with.
 Applies to: all code, tests and CLAUDE.md commands.
+Updated: the email pick is Resend (D-045); django-environ joins the set (D-044).
 
 ## D-032: Which AI model does what (2026-12-06)
 Question: which Claude model runs each AI step. First design session.
@@ -294,6 +385,7 @@ Options considered: leave pages as they are; show a neutral placeholder name and
 Decision: the request-access and sign-in pages show a neutral placeholder name (Mohannad chooses it later), with no "LinkedIn" in the product name, logo or web address, and they carry a "noindex" setting so search engines don't list them. Plain descriptions such as "upload your LinkedIn PDF" are fine.
 Why: keeps D-004 true even if the link is forwarded.
 Applies to: every page a non-user can reach, and the domain choice.
+Updated: the placeholder name is "Profile Benchmark", held in one setting (D-048).
 
 ## D-014: Cost guards (2026-12-04)
 Question: how to keep AI costs under control with about 100 users. First design session.

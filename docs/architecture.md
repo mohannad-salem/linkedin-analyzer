@@ -13,7 +13,9 @@ Keep this to 1 or 2 pages. Test: if two workers read this and built separate fea
 | Sign-in | django-allauth: email code, allowed list; admin needs an authenticator step (D-031) | No passwords to leak |
 | AI | Anthropic Python SDK, Claude Sonnet 5.5 for every step, model pinned in settings (D-032) | One model keeps drift tests simple |
 | PDF text | pypdf (D-033) | The same text feeds the AI and the quote checks |
-| Email | Postmark or Resend (pick still open); printed to the terminal in development (D-033) | Sign-in codes and warnings |
+| Email | Resend (D-045); printed to the terminal in development (D-033) | Sign-in codes and warnings |
+| Settings | One settings module, read with django-environ; mode set by `DJANGO_ENV` (D-043, D-044) | A missing or wrong mode can only make the app stricter |
+| Contributor PDFs | Stored in Postgres (D-046) | The web service and worker don't share a disk |
 | Hosting | Render, Ohio: web service, worker, Postgres (D-029) | Least upkeep for one person |
 | Packages and checks | uv, pytest with pytest-django, ruff, mypy with django-stubs (D-033) | |
 
@@ -33,7 +35,7 @@ Browser ──> Web service (Django: pages, admin area, sign-in)
 The app is split into Django apps, each owning its own tables:
 - **accounts:** sign-in, the allowed list, access requests (D-013, D-031).
 - **roles:** loads role data files (roles, lines, stages, rubrics, lists, thresholds) and shows them read-only (D-034).
-- **bank:** contributors, consent versions, reference records, review, withdrawal, counts and patterns (D-017 to D-021, D-026, D-027).
+- **bank:** contributors, consent versions, reference records, review, withdrawal, counts and patterns (D-017 to D-021, D-026, D-027). All its screens live inside the Django admin, behind the authenticator step (D-047). Consent versions are loaded from `docs/consent/` by a command (D-049).
 - **analysis** (milestone 2): user uploads, scoring, results and tips (D-008).
 - **ai:** the only place that calls the Anthropic API.
 
@@ -65,12 +67,16 @@ Rubrics, weights, lists and descriptions are role data, not code (D-007).
 - **Nothing role-specific in code** (D-007). Role names, lines, stages, rubrics, lists and thresholds come only from role data files (D-034).
 - **Business logic lives in plain Python service modules** inside each app, not in views, templates or admin classes. Views and admin actions call services.
 - **All AI calls go through the `ai` app,** which reads the model name from settings, asks for structured output and is replaced by a fake in normal tests. Real-AI tests are marked as drift tests and run only on demand (D-009).
-- **Slow work runs on the worker** (D-029). A job that fails or runs past 5 minutes ends in a clear error the person can retry (D-030).
+- **Slow work runs on the worker** (D-029). A job that fails or runs past 5 minutes ends in a clear error the person can retry (D-030). How (D-051): each job records `queued_at`; reading its status marks it failed once 5 minutes have passed; django-q2 also stops it at 5 minutes; django-q2 never re-runs a job by itself; retry is a click that queues a new job; a job saves its result only if it is still "running".
+- **The product name** comes only from the `PRODUCT_NAME` setting ("Profile Benchmark" for now) (D-048).
 - **Personal data is kept to the minimum** the decisions allow. Uploaded PDFs are deleted at the point the decisions say (D-017, D-024). Reference records never hold identity (D-018), and contributor identities are admin-only (D-019).
 - **Pages a stranger can reach** show the placeholder name and are set to "noindex" (D-015).
 
 ## Environments
 
-- **Local:** each worker runs the app on their machine with Postgres in Docker, emails printed to the terminal, and a fake AI unless a drift test is being run on purpose.
-- **Production:** Render, Ohio (D-029). Secrets are set only in Render's settings by Mohannad.
+`DJANGO_ENV` picks the mode (D-043). Missing or unknown means production.
+
+- **Local (`development`, set in `.env`):** each worker runs the app on their machine with Postgres in Docker, emails printed to the terminal, and a fake AI unless a drift test is being run on purpose.
+- **CI (`test`):** set by the CI workflow.
+- **Production (`production`, set explicitly on Render; anything unknown is treated the same):** Render, Ohio (D-029). Debug off; the app refuses to start if a required variable is missing. Secrets are set only in Render's settings by Mohannad. Every deploy runs `migrate`, `load_role_data` and `load_consent_versions` before the new version starts (D-049). Database backups keep deleted data for up to 7 days (D-046).
 - **How a change gets to production:** Render deploys automatically from `main`. So production changes only when Mohannad merges a milestone into main (D-000, D-037).

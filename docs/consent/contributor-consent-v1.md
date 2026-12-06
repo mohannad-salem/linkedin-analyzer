@@ -1,8 +1,8 @@
 # Contributor consent message, version 1
 
-Status: Approved by Mohannad on 2026-12-06. Once a contributor has agreed to a version, that version's text never changes; any change becomes version 2 (D-019). `[contact email]` is filled in only in the messages sent, never in this file (D-041).
+Status: Approved by Mohannad on 2026-12-06; the backups line was added the same day (D-046), before anyone agreed. Once a contributor has agreed to a version, that version's text never changes; any change becomes version 2 (D-019). `[contact email]` is filled in only in the messages sent, never in this file (D-041).
 
-Rules it covers: D-017, D-018, D-019, D-022, D-026, D-027, D-029, D-041, D-042. `[App name]` is the placeholder name (D-015); do not write "LinkedIn Analyzer" in outreach.
+Rules it covers: D-017, D-018, D-019, D-022, D-026, D-027, D-029, D-041, D-042, D-046. The app loads this file as stored version 1 (D-049). `[App name]` is the placeholder name (D-015); do not write "LinkedIn Analyzer" in outreach.
 
 ---
 
@@ -32,6 +32,7 @@ Mohannad
 - An AI service (Anthropic's Claude, which processes data in the US) reads your original profile and drafts the cleaned version. I then check and correct that draft by hand before it's used.
 - Your original PDF is deleted from the app as soon as I approve the cleaned version. When I upload your PDF into the app, I delete it from my email or messages and my downloads, so the app is the only copy until then.
 - The app's data is stored in the US.
+- Anything I delete (your PDF, or your cleaned profile if you withdraw) can stay in the app's automatic database backups for up to 7 days, until those backups expire.
 - The cleaned version is kept separately from who you are. Only I can see the private list that connects the two.
 
 **What I keep about you as a contributor:** your name, how to reach you, the date you agreed, which version of this message you agreed to, how you replied (email or LinkedIn), and a short quote of your reply saying yes. I keep this only so I can prove you agreed and act on a withdrawal.
@@ -52,4 +53,5 @@ Mohannad
 - Record in the contributor list: date, consent version "1", channel, and the exact short quote of their yes (D-027).
 - If they sent the PDF in the same email, the quote in the app is your proof; you can then delete the whole conversation (D-026, D-027).
 - Big Four contributors must be Canada-based (D-022).
+- The "up to 7 days" line is only true if you never keep your own copy of the database. Don't download database exports holding real data; if you ever must, delete them straight after (D-046).
 - This is a plain-language draft, not legal advice. Consider a quick review by someone who knows Canadian privacy law (PIPEDA; Quebec's Law 25 if any contributor is in Quebec) before wide outreach.

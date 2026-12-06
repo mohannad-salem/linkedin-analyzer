@@ -31,11 +31,20 @@ Tables marked (M2) arrive with milestone 2 or later. Field lists show the key fi
 
 | Entity | Key fields | Notes |
 | --- | --- | --- |
-| ConsentVersion | number, text, created_at | Read-only once anyone has agreed to it (D-019). |
+| ConsentVersion | number, text (the whole file), fingerprint (SHA-256), loaded_at | Loaded from `docs/consent/contributor-consent-v<N>.md` by `load_consent_versions`; read-only in the admin; can't change once anyone has agreed to it (D-019, D-049). |
 | Contributor | name, contact, consent_date, consent_version, channel, consent_quote, status (active, not used, withdrawn), withdrawn_at, reference_record (optional link) | Admin only. The **only** place that links a person to a record (D-018, D-019, D-027). On withdrawal, everything except name, status and withdrawn_at is cleared. |
-| ContributorUpload | contributor, private file, uploaded_at | The original PDF. Deleted on approval, rejection or withdrawal (D-017, D-026). |
-| ReferenceRecord | role, line (optional), stage, status (draft, approved), cleaned fields (headline, About, jobs with titles, firm, city, years at level and bullets, education, certifications, skills), approved_at | Holds **no** name, contact, profile address or link to the contributor (D-017, D-018). Only approved records count (D-020). |
-| DraftJob | upload, status (queued, running, done, failed), error, started_at | Tracks the AI draft; 5-minute limit (D-030). |
+| ContributorUpload | contributor, file name, size, PDF bytes (stored in Postgres), uploaded_at | The original PDF, kept in the database so the web service and worker share it (D-046). Deleting the row deletes the PDF; deleted on approval, rejection or withdrawal (D-017, D-026, D-036). List pages never load the bytes. |
+| ReferenceRecord | role, line (optional), stage, status (draft, approved), cleaned (JSON, shape below), approved_at | Holds **no** name, contact, profile address or link to the contributor (D-017, D-018). Only approved records count (D-020). |
+| DraftJob | upload, status (queued, running, done, failed), error, queued_at, started_at | Tracks the AI draft. Failed if not done 5 minutes after queued_at (D-030, D-051). |
+
+**The cleaned profile shape (D-050).** One JSON value, written once in code as typed classes and checked on every save; the AI's draft returns the same shape:
+- headline, about, city
+- jobs: each with title, firm, city, years at that level, bullets
+- education: each with school, degree, field
+- certifications: each with name and status (earned or in progress)
+- skills: a list of names
+
+No exact dates (D-017). Milestone 2's user profile fields are meant to use the same shape.
 | LinePattern (M2) | role, line, stage, pattern data, record count, computed_at | Recalculated after any approval or withdrawal (D-018). |
 
 ### Analysis (app: analysis), milestone 2 onward
@@ -56,7 +65,8 @@ Tables marked (M2) arrive with milestone 2 or later. Field lists show the key fi
 
 ## Who can see or change what
 
-- **Mohannad (admin, with an authenticator step):** everything in the admin area. Role data and consent versions are read-only in the app; they change only through pull requests (D-034).
+- **Mohannad (admin, with an authenticator step):** everything in the admin area, including review, approve, reject and withdrawal (D-047). Role data and consent versions are read-only in the app; they change only through pull requests (D-034, D-049).
+- **Backups:** deleted rows stay in Render's database backups until those expire, up to 7 days (D-046).
 - **Users:** only their own profiles, analyses and results, and they can delete all of it (D-024). They never see reference records or contributors; tips paraphrase (D-017). (M2)
 - **Workers and the AI:** the AI sees profile text and reference records during jobs, never the contributor list.
 - **Nobody, ever, in the repo:** real profiles, PDFs, contributor data (D-001).

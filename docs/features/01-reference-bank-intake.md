@@ -2,7 +2,7 @@
 
 Goal: Mohannad can safely take in contributors' profiles on the live site. He signs in as admin, records a contributor and their consent, uploads their LinkedIn PDF, reviews and approves an AI-drafted cleaned record, handles withdrawals, and sees how many approved references each bank and stage has. When this is done, real outreach can start (D-035).
 
-Decisions this builds on: D-001, D-002, D-005, D-007, D-011, D-015, D-017 to D-022, D-026 to D-041.
+Decisions this builds on: D-001, D-002, D-005, D-007, D-011, D-015, D-017 to D-022, D-026 to D-051. Answers to the planning questions: D-043 to D-051.
 
 ## Acceptance criteria
 
@@ -62,9 +62,9 @@ Workers can't do these; they need your accounts.
 
 1. **Anthropic console:** create an API key for this project only, and set a monthly spending limit (D-014). Check whether your Max plan's credits apply to API usage; until you've checked, assume they don't (D-014).
 2. **A domain:** a neutral placeholder domain with no "LinkedIn" in it (D-015). The email service needs it so sign-in codes don't land in spam.
-3. **Email service:** create a Postmark or Resend account, add the domain and its DNS records, and get an API key (D-033).
-4. **Render:** create an account, connect the GitHub repo, create the services from the repo's Render configuration in Ohio, and check the Postgres plan's backups and the current prices (D-029).
-5. **Render environment variables:** the Anthropic API key, the email service key, the Django secret key, the allowed host (your domain) and the model name. Enter them only in Render's settings, never in the repo or a chat (D-002).
+3. **Email service:** create a Resend account, add the domain and its DNS records, and get an API key (D-045).
+4. **Render:** create an account, connect the GitHub repo, create the services from the repo's Render configuration in Ohio, and check the Postgres plan's backups and the current prices (D-029). Backups keep deleted data for 3 days (Hobby workspace) or 7 days (Professional); the consent message says "up to 7 days". Don't download database exports holding real data (D-046).
+5. **Render environment variables:** the Anthropic API key, `RESEND_API_KEY`, the Django secret key, the allowed host (your domain) and the model name. Enter them only in Render's settings, never in the repo or a chat (D-002). Also set `DJANGO_ENV=production` explicitly, on the web service and the worker (D-043).
 6. **First admin account:** create it, add your email to the allowed list, set up the authenticator app, and save the recovery codes in your password manager (D-031).
 7. **GitHub:** turn on secret scanning and push protection for the public repo, so a key pasted by mistake is blocked.
 8. **Consent message:** version 1 is approved (2026-12-06). Create a contact address on the neutral domain and use it only in the messages you send; the repo keeps the placeholder (D-041). Consider a quick check by someone who knows Canadian privacy law.
