@@ -7,6 +7,9 @@ name: CI
 # gated on github.event_name == 'push' never runs for them. After each merge the merge workflow
 # starts this workflow with workflow_dispatch instead; include that event in the deploy job's
 # if: when every merge should deploy (for example to staging).
+#
+# The steps use the same commands as CLAUDE.md. If a command there changes, change it here too.
+# CI never calls the real AI: there is no ANTHROPIC_API_KEY here, and drift tests are skipped.
 
 on:
   pull_request:
@@ -16,28 +19,83 @@ on:
   # so the combined code of all merged pull requests is tested.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    # A real Postgres, so migrations and database rules are tested for real.
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Made-up values for CI only. None of these is a real secret.
+    env:
+      DATABASE_URL: postgres://app:app@localhost:5432/app
+      DJANGO_SECRET_KEY: ci-only-not-a-real-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      ANTHROPIC_MODEL: claude-sonnet-5-5
+
     steps:
       - uses: actions/checkout@v4
 
-      # TODO: replace the placeholder BEFORE the first threads start (SETUP.md, section 7, step 3).
-      # 1. Install, lint, type check (if the language has one) and test, using the same commands
-      #    as CLAUDE.md.
-      # 2. If the app has a database, run the database tests against a real one (a service
-      #    container, or the database tool's local mode), so access rules and migrations are tested.
-      # 3. Start the app for real and check it answers. Tests use fakes, so a setup that was
-      #    never started can pass every test and still crash on first run. For example:
-      #
-      #      - name: Start the app
-      #        run: docker compose up -d --build --wait
-      #      - name: Check it answers
-      #        run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8000/health
-      #      - name: Logs and stop
-      #        if: always()
-      #        run: docker compose logs && docker compose down -v
-      #
-      # Until then this job passes (with a warning) so the workflow can be tested end to end.
-      - name: Placeholder
-        run: echo "::warning::CI is still the placeholder and tests nothing. Replace it before the first threads start."
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install (locked versions)
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy .
+
+      - name: Set up the database
+        run: |
+          uv run python manage.py migrate --noinput
+          uv run python manage.py load_role_data
+
+      - name: Check for missing migrations
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Test (fake AI, real Postgres, drift tests skipped)
+        run: uv run pytest -m "not drift"
+
+      # Tests use fakes, so a setup that was never started can pass every test and still
+      # crash on first run. Start the site and the worker for real and check both stay up.
+      - name: Start the site and the worker
+        run: |
+          uv run python manage.py runserver 127.0.0.1:8000 --noreload > site.log 2>&1 &
+          uv run python manage.py qcluster > worker.log 2>&1 &
+
+      - name: Check the site answers
+        run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/health/
+
+      - name: Check the worker is still running
+        run: |
+          sleep 5
+          pgrep -f "manage.py qcluster" > /dev/null || { echo "The worker stopped."; exit 1; }
+
+      - name: Logs
+        if: always()
+        run: |
+          echo "--- site ---"; cat site.log 2>/dev/null || true
+          echo "--- worker ---"; cat worker.log 2>/dev/null || true
