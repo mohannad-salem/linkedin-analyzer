@@ -44,6 +44,7 @@ jobs:
 
     # Made-up values for CI only. None of these is a real secret.
     env:
+      DJANGO_ENV: test
       DATABASE_URL: postgres://app:app@localhost:5432/app
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret
       ALLOWED_HOSTS: localhost,127.0.0.1
@@ -72,6 +73,7 @@ jobs:
         run: |
           uv run python manage.py migrate --noinput
           uv run python manage.py load_role_data
+          uv run python manage.py load_consent_versions
 
       - name: Check for missing migrations
         run: uv run python manage.py makemigrations --check --dry-run
