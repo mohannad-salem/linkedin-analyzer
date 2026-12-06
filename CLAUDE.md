@@ -12,21 +12,43 @@ Read this first in every session. It is the single source of truth for how work 
 
 ## Stack
 
-TODO: fill in during the first design session.
+Details and reasons: docs/architecture.md and decisions D-028 to D-034.
+
+- Python 3.13, Django 5.2 LTS, managed with uv.
+- Postgres (Render managed in production; Docker locally).
+- django-q2 worker on Postgres for slow AI jobs and scheduled jobs.
+- django-allauth: sign-in by email code, allowed list, authenticator step for admin.
+- Django templates, htmx and plain CSS, with no frontend build step.
+- Anthropic Python SDK, with Claude Sonnet 5.5 for every AI step; the model name comes from settings.
+- pypdf for PDF text.
+- Email: Postmark or Resend (pick still open), printed to the terminal in development.
+- Hosting: Render, Ohio (web service, worker, Postgres).
 
 ## Commands
 
-TODO: fill in once the stack is chosen.
+These are the intended commands. Milestone 1 creates the files they rely on (`pyproject.toml`, `docker-compose.yml`, the role-data loader).
 
-- Install: `TODO`
-- Run locally: `TODO`
-- Test: `TODO`
-- Type check (if the language has one): `TODO`
-- Lint: `TODO`
+- Install: `uv sync`
+- Start the local database: `docker compose up -d db`
+- Set up the database: `uv run python manage.py migrate` then `uv run python manage.py load_role_data`
+- Run locally: `uv run python manage.py runserver` (site) and `uv run python manage.py qcluster` (worker, in a second terminal)
+- Test: `uv run pytest` (never calls the real AI)
+- Drift tests (real AI, cost money, on demand only, need `ANTHROPIC_API_KEY`): `uv run pytest -m drift`
+- Type check: `uv run mypy .`
+- Lint: `uv run ruff check .` and `uv run ruff format --check .`
 
 ## Conventions
 
-TODO: folder structure, naming, libraries to use or avoid.
+- **Django apps:** `accounts` (sign-in, allowed list, access requests), `roles` (role data loading, read-only admin), `bank` (contributors, consent, reference records, review, withdrawal, counts), `analysis` (milestone 2: user uploads, scoring, results, tips), and `ai` (the only code that calls the Anthropic API). Each app owns its own tables.
+- **Business logic** goes in `services.py` modules inside each app. Views, templates and admin classes stay thin and call services.
+- **AI calls** only go through the `ai` app. It reads the pinned model name from settings, asks for structured output, and is replaced by a fake in normal tests. Real-AI tests carry the `drift` marker.
+- **Role data** (roles, lines, stages, rubrics, lists, thresholds) lives only in files under `role_data/` and is loaded with `load_role_data`. It is read-only in the admin area and changes only through pull requests (D-034). Never hard-code a role, line or stage name in code (D-007). Files are TOML (D-038), read with Python's built-in `tomllib`.
+- **Consent message versions** are written in `docs/consent/`. A version anyone has agreed to never changes; changes become a new version (D-019).
+- **Real data never enters the repo** (D-001). No real profiles, PDFs, exports, screenshots or contributor details. Test profiles and PDFs are made up, live under `tests/fixtures/fake/`, and say so. `.env`, uploaded files and local data folders are git-ignored.
+- **Environment variables** (never commit values): `DJANGO_SECRET_KEY`, `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, the email service key, `ALLOWED_HOSTS`. Locally they go in a git-ignored `.env`.
+- **Pages a stranger can reach** (sign-in, request access) use the placeholder name, never "LinkedIn Analyzer", and are set to "noindex" (D-015).
+- **Slow work** (AI calls, PDF reading) runs as a worker job, never inside a web request (D-029). Jobs that fail or pass 5 minutes end in a clear, retryable error (D-030).
+- **Times** are stored in UTC.
 
 - Secrets (keys, tokens, passwords) never go in the repo, a pull request or a chat. Keep them in environment variables or a git-ignored file.
 - Every change ships with tests for its acceptance criteria.
