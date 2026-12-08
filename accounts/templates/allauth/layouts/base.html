@@ -1,0 +1,24 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% block head_title %}{% endblock head_title %} · {{ product_name }}</title>
+        {% block extra_head %}{% endblock extra_head %}
+    </head>
+    <body>
+        <header>
+            <strong>{{ product_name }}</strong>
+        </header>
+        <main>
+            {% if messages %}
+                <ul>
+                    {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% block content %}{% endblock content %}
+        </main>
+        {% block extra_body %}{% endblock extra_body %}
+    </body>
+</html>
