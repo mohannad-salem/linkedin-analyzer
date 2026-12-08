@@ -83,10 +83,12 @@ jobs:
 
       # Tests use fakes, so a setup that was never started can pass every test and still
       # crash on first run. Start the site and the worker for real and check both stay up.
+      # They run with the project's own Python (.venv), not `uv run`, so no uv process sits
+      # in the background holding uv's cache lock; the last step stops them either way.
       - name: Start the site and the worker
         run: |
-          uv run python manage.py runserver 127.0.0.1:8000 --noreload > site.log 2>&1 &
-          uv run python manage.py qcluster > worker.log 2>&1 &
+          .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload > site.log 2>&1 &
+          .venv/bin/python manage.py qcluster > worker.log 2>&1 &
 
       - name: Check the site answers
         run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/health/
@@ -101,3 +103,12 @@ jobs:
         run: |
           echo "--- site ---"; cat site.log 2>/dev/null || true
           echo "--- worker ---"; cat worker.log 2>/dev/null || true
+
+      # Stop the background site and worker before the job ends, so setup-uv's cache
+      # clean-up isn't left waiting on them.
+      - name: Stop the site and the worker
+        if: always()
+        run: |
+          pkill -f "manage.py (runserver|qcluster)" || true
+          sleep 3
+          pkill -9 -f "manage.py (runserver|qcluster)" || true
