@@ -69,7 +69,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_q",
+    # accounts comes before allauth so its sign-in templates win.
     "accounts",
+    "allauth",
+    "allauth.account",
+    "allauth.mfa",
     "roles",
     "bank",
     "ai",
@@ -83,6 +87,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+    "accounts.middleware.NoIndexMiddleware",
+    "accounts.middleware.AdminTwoFactorMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -97,6 +104,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "accounts.context_processors.product_name",
             ],
         },
     },
@@ -142,8 +150,45 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Email (D-033, D-045): printed to the terminal in development; in production sent through
+# Resend over SMTP, using RESEND_API_KEY as the password. Tests use Django's test outbox.
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="sign-in@example.invalid")
 if DEBUG:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+elif IS_PRODUCTION:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = "smtp.resend.com"
+    EMAIL_PORT = 465
+    EMAIL_USE_SSL = True
+    EMAIL_HOST_USER = "resend"
+    EMAIL_HOST_PASSWORD = RESEND_API_KEY
+
+# Sign-in (D-013, D-031, D-039): django-allauth, a 6-digit emailed code, no passwords,
+# no self sign-up. Only emails on the allowed list get a code (accounts.forms).
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "/admin/"
+LOGOUT_REDIRECT_URL = "account_login"
+ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
+ACCOUNT_FORMS = {"request_login_code": "accounts.forms.RequestLoginCodeForm"}
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_PREVENT_ENUMERATION = True
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False  # never email an address that isn't allowed
+ACCOUNT_LOGIN_BY_CODE_ENABLED = True
+ACCOUNT_LOGIN_BY_CODE_REQUIRED = True
+ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 10 * 60  # 10 minutes (D-031)
+ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS = 5  # D-039
+ACCOUNT_LOGIN_BY_CODE_FORMAT = {"length": 6, "numeric": True, "dashed": False}
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
+# Authenticator-app step and recovery codes (D-031). The admin requires it (accounts.middleware).
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_RECOVERY_CODES_SHOW_ONCE = True
+MFA_TOTP_ISSUER = PRODUCT_NAME
 
 if IS_PRODUCTION:
     SESSION_COOKIE_SECURE = True

@@ -5,6 +5,7 @@ description = "Compares a LinkedIn profile with a bank of consented reference pr
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "django>=5.2,<5.3",
+    "django-allauth[mfa]>=65.23.1",
     "django-environ>=0.12",
     "django-q2>=1.8",
     "gunicorn>=23",
@@ -56,5 +57,5 @@ exclude = ["^\\.venv/"]
 django_settings_module = "config.settings"
 
 [[tool.mypy.overrides]]
-module = ["environ", "django_q", "django_q.*"]
+module = ["environ", "django_q", "django_q.*", "allauth", "allauth.*"]
 ignore_missing_imports = true

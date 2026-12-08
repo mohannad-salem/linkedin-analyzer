@@ -1,0 +1,25 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n %}
+{% load allauth account %}
+{% block head_title %}Sign in{% endblock head_title %}
+{% block content %}
+    {% element h1 %}
+        Sign in
+    {% endelement %}
+    {% element p %}
+        Enter your email. If it is on the allowed list, a 6-digit code is on its way.
+    {% endelement %}
+    {% element form form=form method="post" action=request_login_code_url tags="entrance,login" %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form unlabeled=True %}
+            {% endelement %}
+            {{ redirect_field }}
+        {% endslot %}
+        {% slot actions %}
+            {% element button type="submit" tags="prominent,login" %}
+                Send me a code
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock content %}
