@@ -1,0 +1,7 @@
+# How many approved references a bank needs, counted per bank and stage (D-020).
+
+# From this many references a bank shows a score, labelled "early results".
+min_to_show = 10
+
+# From this many the "early results" label goes away.
+early_until = 20
