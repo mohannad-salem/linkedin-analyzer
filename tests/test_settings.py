@@ -85,6 +85,7 @@ def test_django_q2_uses_the_orm_broker() -> None:
 def test_render_blueprint() -> None:
     blueprint = yaml.safe_load((ROOT / "render.yaml").read_text())
     services = {s["type"]: s for s in blueprint["services"]}
+    database_names = {d["name"] for d in blueprint["databases"]}
     assert set(services) == {"web", "worker"}
     assert services["web"]["healthCheckPath"] == "/health/"
     assert blueprint["databases"]
@@ -100,7 +101,17 @@ def test_render_blueprint() -> None:
             "ALLOWED_HOSTS",
         ):
             assert env_vars[secret] == {"key": secret, "sync": False}
-        assert "fromDatabase" in env_vars["DATABASE_URL"]
+        assert env_vars["DATABASE_URL"]["fromDatabase"]["name"] in database_names
+        assert env_vars["DATABASE_URL"]["fromDatabase"]["property"] == "connectionString"
+
+    # D-049: every deploy runs these three, in this order, before the new version starts.
+    steps = [s.strip() for s in services["web"]["preDeployCommand"].split("&&")]
+    assert [s.rsplit(" ", 1)[-1] for s in steps] == [
+        "--noinput",
+        "load_role_data",
+        "load_consent_versions",
+    ]
+    assert "manage.py migrate" in steps[0]
 
 
 def test_stub_commands_exist() -> None:
