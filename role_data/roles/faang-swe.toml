@@ -1,0 +1,21 @@
+# FAANG software engineer (D-007). A role with no service lines, so its stage rules sit on
+# the role itself.
+
+slug = "faang-swe"
+name = "FAANG software engineer"
+description = "Software engineers at large, well-known technology companies."
+location_rule = "References can be based anywhere (D-022)."
+# Empty means anywhere.
+location_country = ""
+
+[[stage_rules]]
+stage = "entry"
+rule = "Joined a listed company as a software engineer at the entry level, or one level above."
+
+[[stage_rules]]
+stage = "2-5-years"
+rule = "Two to five years in, promoted on the company's usual schedule, and still at a listed company."
+
+[[stage_rules]]
+stage = "senior"
+rule = "Reached a senior software engineer level or above at a listed company, with promotions on schedule."

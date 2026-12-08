@@ -1,0 +1,17 @@
+# Career stages, shared by every role (D-021). Each role says what "strong" means at each
+# stage in its own file. `order` runs from earliest to latest.
+
+[[stages]]
+slug = "entry"
+name = "Entry"
+order = 1
+
+[[stages]]
+slug = "2-5-years"
+name = "2-5 years"
+order = 2
+
+[[stages]]
+slug = "senior"
+name = "Senior"
+order = 3

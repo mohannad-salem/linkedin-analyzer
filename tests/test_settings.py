@@ -117,5 +117,4 @@ def test_render_blueprint() -> None:
 def test_stub_commands_exist() -> None:
     from django.core.management import call_command
 
-    call_command("load_role_data")
     call_command("load_consent_versions")

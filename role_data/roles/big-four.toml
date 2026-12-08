@@ -1,0 +1,58 @@
+# Big Four (D-007, D-011). Two service lines in version one. References for both lines
+# must be Canada-based (D-022).
+
+slug = "big-four"
+name = "Big Four"
+description = "Professional services work at one of the four largest accounting and advisory firms."
+location_rule = "References must be Canada-based (D-022)."
+location_country = "CA"
+
+[[lines]]
+slug = "audit"
+name = "Audit"
+description = "Checking that a client's financial statements are fair and accurate, and reporting on them."
+examples = [
+  "External audit of financial statements",
+  "Assurance and review engagements",
+  "Audit of public and private company clients",
+]
+
+[[lines]]
+slug = "tech-risk"
+name = "Technology and risk"
+description = "Helping clients manage technology, cyber, controls and compliance risks."
+examples = [
+  "IT audit and technology controls",
+  "Cybersecurity and privacy risk",
+  "Cloud and systems assurance",
+]
+
+[[stage_rules]]
+line = "audit"
+stage = "entry"
+rule = "Joined the audit practice and was promoted on schedule; CPA earned or in progress."
+
+[[stage_rules]]
+line = "audit"
+stage = "2-5-years"
+rule = "Two to five years in the audit practice, promoted on schedule, with the CPA earned."
+
+[[stage_rules]]
+line = "audit"
+stage = "senior"
+rule = "Reached senior manager level or above in the audit practice, promoted on schedule."
+
+[[stage_rules]]
+line = "tech-risk"
+stage = "entry"
+rule = "Joined the technology and risk practice and was promoted on schedule; relevant certification earned or in progress."
+
+[[stage_rules]]
+line = "tech-risk"
+stage = "2-5-years"
+rule = "Two to five years in the technology and risk practice, promoted on schedule, with a relevant certification earned."
+
+[[stage_rules]]
+line = "tech-risk"
+stage = "senior"
+rule = "Reached senior manager level or above in the technology and risk practice, promoted on schedule."

@@ -1,0 +1,39 @@
+# MADE UP test role. Not real (D-001). Has lines and its own stages.
+
+slug = "fake-wizard"
+name = "Fake wizard"
+description = "A made-up role used only in tests."
+location_rule = "Made-up rule: must be based in Atlantis."
+location_country = "AT"
+
+[[lines]]
+slug = "fire"
+name = "Fire magic"
+description = "Made-up line."
+examples = ["Made-up example one", "Made-up example two"]
+
+[[lines]]
+slug = "ice"
+name = "Ice magic"
+description = "Made-up line."
+examples = ["Made-up example"]
+
+[[stage_rules]]
+line = "fire"
+stage = "novice"
+rule = "Made-up rule."
+
+[[stage_rules]]
+line = "fire"
+stage = "expert"
+rule = "Made-up rule."
+
+[[stage_rules]]
+line = "ice"
+stage = "novice"
+rule = "Made-up rule."
+
+[[stage_rules]]
+line = "ice"
+stage = "expert"
+rule = "Made-up rule."

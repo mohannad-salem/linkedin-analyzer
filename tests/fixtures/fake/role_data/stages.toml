@@ -1,0 +1,11 @@
+# MADE UP test data. Not real (D-001).
+
+[[stages]]
+slug = "novice"
+name = "Novice"
+order = 11
+
+[[stages]]
+slug = "expert"
+name = "Expert"
+order = 12
