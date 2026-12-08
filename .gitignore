@@ -18,4 +18,21 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Add stack specific entries (node_modules/, dist/, __pycache__/ ...) once the stack is chosen.
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+staticfiles/
+*.log
+
+# Real data never enters the repo (D-001): uploads, local data folders and PDFs.
+# Only made-up fixtures under tests/fixtures/fake/ may be committed.
+uploads/
+media/
+data/
+local_data/
+*.pdf
+!tests/fixtures/fake/**/*.pdf

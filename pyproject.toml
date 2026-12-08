@@ -1,0 +1,60 @@
+[project]
+name = "linkedin-analyzer"
+version = "0.1.0"
+description = "Compares a LinkedIn profile with a bank of consented reference profiles."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.12",
+    "django-q2>=1.8",
+    "gunicorn>=23",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=5.2",
+    "mypy>=1.15",
+    "pytest>=8",
+    "pytest-django>=4.11",
+    "pyyaml>=6",
+    "ruff>=0.9",
+    "types-pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests", "accounts", "roles", "bank", "ai"]
+# Drift tests call the real AI and cost money, so they run only on demand:
+# `uv run pytest -m drift`. A -m given on the command line replaces this one.
+addopts = "-m 'not drift'"
+markers = [
+    "drift: calls the real AI (needs ANTHROPIC_API_KEY, costs money, on demand only)",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+check_untyped_defs = true
+exclude = ["^\\.venv/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[[tool.mypy.overrides]]
+module = ["environ", "django_q", "django_q.*"]
+ignore_missing_imports = true
